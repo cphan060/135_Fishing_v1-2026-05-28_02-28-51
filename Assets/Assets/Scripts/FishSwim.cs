@@ -11,17 +11,19 @@ public class FishSwim : MonoBehaviour
     public float wiggleSpeed = 4f;
     public float wiggleAmount = 15f;
 
-    private Quaternion startRotation;
-    private bool caught = false;
-
     public int scoreValue = 10;
     public string catchMessage = "Fish Caught!";
 
+    private Quaternion startRotation;
+    private bool caught = false;
+    private Coroutine lifetimeCoroutine;
+
+    private static GameObject currentDisplayedFish;
 
     void Start()
     {
         startRotation = transform.rotation;
-        Destroy(gameObject, lifetime);
+        lifetimeCoroutine = StartCoroutine(LifetimeTimer());
     }
 
     void Update()
@@ -41,37 +43,86 @@ public class FishSwim : MonoBehaviour
             Quaternion.Euler(0f, angle, 0f);
     }
 
+    IEnumerator LifetimeTimer()
+    {
+        yield return new WaitForSeconds(lifetime);
+
+        if (!caught)
+        {
+            Destroy(gameObject);
+        }
+    }
+
     public void CatchFish()
     {
-        CatchPopupUI popupUI = FindObjectOfType<CatchPopupUI>();
         if (caught) return;
 
         caught = true;
+
+        if (lifetimeCoroutine != null)
+        {
+            StopCoroutine(lifetimeCoroutine);
+        }
+
+        CatchPopupUI popupUI = FindObjectOfType<CatchPopupUI>();
 
         if (popupUI != null)
         {
             popupUI.ShowPopup(catchMessage);
         }
 
-        FindObjectOfType<PlayerScore>().AddScore(scoreValue);
+        PlayerScore playerScore = FindObjectOfType<PlayerScore>();
+
+        if (playerScore != null)
+        {
+            playerScore.AddScore(scoreValue);
+        }
+
         StartCoroutine(ShowCaughtFish());
     }
 
     IEnumerator ShowCaughtFish()
     {
+        // Hide previous caught fish display if another fish was caught quickly
+        if (currentDisplayedFish != null)
+        {
+            currentDisplayedFish.SetActive(false);
+        }
+
+        currentDisplayedFish = fishModelDisplay;
+
         if (fishModelDisplay != null)
+        {
             fishModelDisplay.SetActive(true);
+        }
 
         yield return new WaitForSeconds(displayTime);
 
-        if (fishModelDisplay != null)
-            fishModelDisplay.SetActive(false);
+        // Only hide this fish if another catch has not replaced it
+        if (currentDisplayedFish == fishModelDisplay)
+        {
+            if (fishModelDisplay != null)
+            {
+                fishModelDisplay.SetActive(false);
+            }
+
+            currentDisplayedFish = null;
+        }
 
         Destroy(gameObject);
     }
 
-    void OnMouseDown()
+    void OnDestroy()
     {
-        CatchFish();
+        // Safety check: prevents stuck fish model
+        if (currentDisplayedFish == fishModelDisplay)
+        {
+            if (fishModelDisplay != null)
+            {
+                fishModelDisplay.SetActive(false);
+            }
+
+            currentDisplayedFish = null;
+        }
     }
 }

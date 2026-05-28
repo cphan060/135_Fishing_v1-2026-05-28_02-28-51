@@ -2,13 +2,17 @@ using UnityEngine;
 
 public class ClickToCatchFish : MonoBehaviour
 {
-    void OnMouseDown()
+    void Update()
     {
-        FishSwim fish = GetComponent<FishSwim>();
-
-        if (fish != null)
+        // A button on right controller
+        if (OVRInput.GetDown(OVRInput.Button.One))
         {
-            fish.CatchFish();
+            FishSwim fish = GetComponent<FishSwim>();
+
+            if (fish != null)
+            {
+                fish.CatchFish();
+            }
         }
     }
 }
